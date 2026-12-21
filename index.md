@@ -1,5 +1,7 @@
 # aohell — index
 
+what it is: aohell — the chat/generation surface behind its canonical shell.
+
 agents: read this first. generated 2026-12-20 from deploy-budget registry + directory listing (casu doctor debt batch); edit freely, facts over prose.
 
 readme heading: aohell
