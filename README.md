@@ -32,24 +32,30 @@ https://aohell.preview.casuconsulto.click).
 - a dial-up shell around the hallucinated web: synthesized modem
   handshake on connect, baud-rate throttling while pages load, and the
   hallucinated pages sandboxed in an iframe. slow is the texture.
-- cost and abuse caps: generations per ip per hour, per day globally,
-  and artifacts per fork (all configurable, see below).
+- cost and abuse caps, all env-configurable: generations per ip per
+  hour (`AOHELL_GEN_PER_IP_HOUR`, default 120), per day globally
+  (`AOHELL_GEN_PER_DAY`, default 2000), and artifacts per fork
+  (`AOHELL_ARTIFACTS_PER_FORK`, default 500).
 
 ## how it works
 
 python standard library only: a threaded http server with a sqlite
 artifact store. generation calls a streaming chat-completions model
 (Groq by default, `openai/gpt-oss-20b`; `AOHELL_MODEL` overrides).
-production and preview are separate service instances with separate
-databases, so preview experiments never pollute the production canon.
-a small middleware layer routes the canonical hostname (the main public address) to whichever
-instance the project's prod/preview switch currently selects (preview
-is the staging build, prod is the public one); visitors can override
-with `?env=preview|prod|clear`.
+production and preview are separate service instances (ports 8078
+and 8079) with separate databases, so preview experiments never
+pollute the production canon. the canonical hostname (the main
+public address) is served by a shell on the box that proxies to
+whichever instance the project's prod/preview switch currently
+selects (preview is the staging build, prod is the public one),
+preserving method, body, and streaming; visitors can override with
+`?env=preview|prod|clear`. (`middleware.js` and `vercel.json` in
+this repo are the retired pre-box routing artifacts, kept for
+reference; nothing deploys them.)
 
 details, including the routing shape and completion-integrity rules:
-[docs/architecture.md](docs/architecture.md). the original design spec
-(much of it not built yet): [SPEC.md](SPEC.md).
+[docs/architecture.md](docs/architecture.md). the original design
+spec: [SPEC.md](SPEC.md).
 
 ## structure
 
@@ -62,7 +68,8 @@ details, including the routing shape and completion-integrity rules:
 - `aohell/store.py` — sqlite canon store
 - `aohell/static/` — the dial-up shell and bridge page (real code; the
   web inside the iframe is the hallucinated part)
-- `middleware.js` — prod/preview routing for the canonical hostname
+- `middleware.js`, `vercel.json` — retired canonical-routing
+  artifacts from before the box shell (reference only)
 - `aohell.service`, `aohell-preview.service` — systemd units
 - `samples/` — prompt comparison samples
 - `tests/` — python and node test suites
@@ -89,11 +96,11 @@ node tests/shell_check.mjs
 node tests/middleware_check.mjs
 ```
 
-## status
+## scope
 
-the first slice is built and live: seed fetch, catch-all generation,
-the three eras, and the dial-up shell. not yet built: binary assets
-(image requests currently generate svg), the full era ladder,
-prefetching, and the gamification tables that exist in the schema but
-are unused. see the "known seams" section of
-[docs/architecture.md](docs/architecture.md).
+what's live: seed fetch, catch-all generation, the three unlocked
+eras (1997/1999/2003; the rest of the ladder is declared in
+`aohell/eras.py` and locked), and the dial-up shell. image
+requests generate svg — there is no binary-asset generation. the
+"known seams" section of [docs/architecture.md](docs/architecture.md)
+records the edges of the current build.
