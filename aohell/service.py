@@ -667,6 +667,16 @@ def make_server(host: str, port: int, app: App) -> ThreadingHTTPServer:
     return server
 
 
+def make_app(environ: dict) -> App:
+    """lazy-tenant factory (one-box wave 3, cap 15): the python
+    tenant host calls this with the instance's partitioned
+    environ; db path comes from there, env name / generation
+    switch read through the host's os shim on this module."""
+    db = environ.get("AOHELL_DB", "data/aohell.db")
+    Path(db).parent.mkdir(parents=True, exist_ok=True)
+    return App(db)
+
+
 def main() -> None:
     """entry point: env-configured, localhost behind caddy."""
     port = int(os.environ.get("AOHELL_PORT", "8078"))
