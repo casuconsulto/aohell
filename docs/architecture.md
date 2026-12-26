@@ -3,20 +3,22 @@
 ## shape
 
 ```
-aohell.casuconsulto.click (vercel, middleware.js)
-  middleware asks api.casuconsulto.click/budget/switch/aohell/mode
-  prod mode    -> rewrite to aohell-prod.preview.casuconsulto.click
-                  (cloudzy service :8078, /srv/projects/aohell)
-  preview mode -> rewrite directly to aohell.preview.casuconsulto.click
-                  (cloudzy service :8079, /srv/projects/aohell-preview)
+aohell.casuconsulto.click (ec2 caddy -> host-router lazy_shell)
+  router asks api.casuconsulto.click/budget/switch/aohell/mode
+  prod mode    -> aohell tenant prod (lazy-python-host, cap 15mb)
+  preview mode -> aohell tenant preview (same host, separate canon)
+  aohell.preview / aohell-prod.preview are forced-env origins
 ```
 
-preview rewrites direct to the origin, not via the ssr router: the
-router detour is GET/HEAD-only, buffers the whole body, and times out
-at 4s, which killed POST `/_aohell/connect` (the shell's "no carrier")
-and streamed generation. direct rewrite preserves method, body, and
-streaming. the preview badge is the shell's own, shown when the
-middleware-set `aohell-env-mode=preview` cookie is present; canonical
+streaming dispatch end to end: the python tenant host forwards
+tenant chunks as written, the router proxies chunked with a 240s
+inactivity bound (groq retries, incomplete-generation retry, baud
+throttle), canonical preview gets a 30s header budget before
+prod fallback. client disconnect surfaces as BrokenPipe in the
+tenant, so generation drains to canonize. groq secret + canon
+sqlite live mode 600 in the tenant secret/data dirs on ec2.
+the preview badge is the shell's own, shown when the
+router-set `aohell-env-mode=preview` cookie is present; canonical
 preview traffic carries `x-canonical-preview` so the preview service
 skips its `X-Robots-Tag: noindex` (direct preview-host visits keep
 noindex).
@@ -30,7 +32,7 @@ prod. contract: deploy-budget `docs/toggle.md`.
 
 prod and preview are separate service instances with separate sqlite
 canon, so preview dreams never pollute production canon and vice versa.
-both are memory-capped (160m) on the 1gb cloudzy box.
+both are lazy tenants (cap 15mb each) in the shared python tenant host on ec2.
 
 ## service
 
