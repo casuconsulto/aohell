@@ -134,3 +134,33 @@ binary-via-generator (image extensions currently generate svg),
 gamification tables (`wallet`, `unlocks` exist, unused), full era ladder,
 prefetch, service workers, raw-vs-cleaned context experiment (cleaned is
 the default; both forms stored).
+
+## bun module (one-process bun estate slice 5, 2026-12-28)
+
+javascript port beside the python package: `aohell/handler.js`
+(native `(req, ctx)` handler, config from `ctx.vars`, never
+process env) + `eras.js`, `urls.js`, `store.js` (bun:sqlite,
+same schema/db file — cross-verified python<->bun canon),
+`seed.js` (ssrf guard, cleaner, rewriter), `generate.js`
+(prompt, groq streaming with [DONE]/finish_reason integrity,
+fake model, validate/repair), `rng.js` (cpython-compatible
+`random.Random(str)` mt19937, so era-leak decisions agree with
+python on existing artifact keys).
+
+declared isolation `worker` (deploy-budget
+`router/modules/aohell/manifest.js`, cap 15, timeouts
+240s/240s/30s preview-header): generation streams, baud
+sleeps, inflight dedupe, caps, gen semaphore, and sqlite canon
+live in a worker thread per env — off the router loop, own
+heap for the groq key, crash restarts the worker only.
+process isolation was rejected: a second bun base (~13-24mb)
+against a 15mb cap, for a boundary this tenant does not need
+(not vault-adjacent). client disconnect drains generation to
+canonize, same as python; canon is written before the leader
+stream closes (python wrote the terminator first, a fast
+revisit could race canonize). per-ip caps now see the real
+client ip via ctx (python saw the router's loopback).
+
+not deployed or flipped by this slice. rollback: python
+tenant stays proxied; manifest removal / modules disabled
+returns aohell to the python host unchanged.
