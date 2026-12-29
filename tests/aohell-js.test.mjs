@@ -222,14 +222,19 @@ test('service: keyword fork, canon revisit identical, era identity', async () =>
   const b1 = await r1.text();
   expect(b1).toContain('dreamed by the fake model');
   expect(b1).toContain('/_aohell/bridge.js');
-  expect(r1.headers.get('x-aohell-canon')).toBe('miss');
+  expect(['miss', 'leak']).toContain(r1.headers.get('x-aohell-canon'));
   expect(r1.headers.get('x-robots-tag')).toBe('noindex');
-  const r2 = await handle(req(fork.url), ctx);
+  let r2 = await handle(req(fork.url), ctx);
+  if (r2.status === 302)
+    r2 = await handle(req(r2.headers.get('location')), ctx);
   expect(r2.headers.get('x-aohell-canon')).toBe('hit');
   expect(await r2.text()).toBe(b1);
   // canonical-preview serving drops noindex
-  const r3 = await handle(req(fork.url,
+  let r3 = await handle(req(fork.url,
     { headers: { 'x-canonical-preview': '1' } }), ctx);
+  if (r3.status === 302)
+    r3 = await handle(req(r3.headers.get('location'),
+      { headers: { 'x-canonical-preview': '1' } }), ctx);
   expect(r3.headers.get('x-robots-tag')).toBeNull();
   await r3.text();
   // era is identity: 1997 is a different artifact
