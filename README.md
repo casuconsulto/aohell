@@ -57,6 +57,21 @@ details, including the routing shape and completion-integrity rules:
 [docs/architecture.md](docs/architecture.md). the original design
 spec: [SPEC.md](SPEC.md).
 
+bun module: a
+javascript port lives beside the python package
+(`aohell/handler.js` + `eras/urls/store/seed/generate/rng.js`),
+native handler `(req, ctx)`, config from `ctx.vars` only, same
+sqlite canon schema (canon minted by either side serves from
+both), era-leak rng byte-compatible with python's
+`random.Random(key)`. declared isolation `worker` in
+deploy-budget `router/modules/aohell/manifest.js` — long
+generation streams, baud throttle, and per-env state
+(dedupe/caps/semaphore/canon) run in a worker thread off the
+router loop; process isolation would pay a second bun base
+against the 15mb cap. not deployed/flipped by the slice; the
+python tenant is the rollback until the flip proves. parity
+tests: `bun test tests/aohell-js.test.mjs`.
+
 ## structure
 
 - `aohell/service.py` — http routes, streaming, link rewriting, caps
@@ -72,7 +87,8 @@ spec: [SPEC.md](SPEC.md).
   artifacts from before the box shell (reference only)
 - `aohell.service`, `aohell-preview.service` — systemd units
 - `samples/` — prompt comparison samples
-- `tests/` — python and node test suites
+- `aohell/*.js` — bun module port (handler/eras/urls/store/seed/generate/rng)
+- `tests/` — python, node, and bun (`aohell-js.test.mjs`) test suites
 
 ## run it
 
@@ -92,6 +108,7 @@ tests:
 
 ```sh
 python3 -m unittest discover -s tests
+bun test tests/aohell-js.test.mjs
 node tests/shell_check.mjs
 node tests/middleware_check.mjs
 ```
@@ -104,3 +121,5 @@ eras (1997/1999/2003; the rest of the ladder is declared in
 requests generate svg — there is no binary-asset generation. the
 "known seams" section of [docs/architecture.md](docs/architecture.md)
 records the edges of the current build.
+
+history: [docs/history.md](docs/history.md)
